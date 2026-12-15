@@ -216,7 +216,7 @@ add({
       <div class="burst" style="left:58px;top:150px;width:274px;height:380px">${stack(B_COMU)}</div>
       <div class="c" data-k="c" style="${circ(195, 175, 200)}">${v('visita')}</div>
       <div class="t tt wh rise" data-k="n1" style="top:315px;font-size:96px;line-height:1">0</div>
-      <div class="t tt wh rise" data-k="u1" style="top:420px;font-size:30px">library visits<br>this year.</div>
+      <div class="t tt wh rise" data-k="u1" style="top:420px;font-size:30px">unique visitors<br>this year.</div>
       <div class="t tt wh rise" data-k="a2" style="top:110px;font-size:30px;line-height:1.15">And a community that keeps growing:</div>
       <div class="t tt wh rise" data-k="n2" style="top:215px;font-size:120px;line-height:1">0</div>
       <div class="t tt wh rise" data-k="u2" style="top:345px;font-size:30px">members.</div>
@@ -287,7 +287,7 @@ add({
       <div class="t wh hide" data-k="nm" style="top:365px;font-size:38px;line-height:1.12"></div>
       <div class="t wh hide lab" data-k="ty" style="top:490px"></div>
       <div data-k="col"></div>
-      <div class="t tt wh rise" data-k="fin" style="top:290px;left:28px;right:28px;font-size:32px;line-height:1.16">We hosted 25 events and welcomed 1,500+ people.</div>
+      <div class="t tt wh rise" data-k="fin" style="top:290px;left:28px;right:28px;font-size:32px;line-height:1.16">We hosted 25 events.</div>
     </div>`,
   run(S) {
     preload(EVENTS.map(e => e[3]));
