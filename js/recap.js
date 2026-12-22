@@ -19,7 +19,8 @@ const circ = (cx, cy, d) => pos(cx - d / 2, cy - d / 2, d, d);
 const LOGO_W = '<img class="logo-img" src="media/brand/logo-word.svg" alt="Materiatek" draggable="false">';
 const LOGO_WW = '<img class="logo-img" src="media/brand/logo-word-white.svg" alt="Materiatek" draggable="false">';
 const LOGO_FULL = '<img class="logo-img" src="media/brand/logo.svg" alt="Materiatek. Materials library, Cowork, Events" draggable="false">';
-const DASH_URL = 'https://app.materiatek.eu/materiatek/dashboard/';
+// botón de la pantalla final: abre un correo a Esther
+const VISIT_URL = 'mailto:esther@materiatek.eu';
 
 /* ---------- datos ---------- */
 // Eventos de 2026. Tipo: spot, insp, labs u otro
@@ -114,7 +115,7 @@ add({
   html: () => `
     <div class="stage">
       <div class="t tt center" data-k="tx" style="top:250px;font-size:44px;line-height:1.15">Look back ${ic(v('portada_circ'), '.62em', 'k1')}<br>at 2026</div>
-      <div class="cue tt" data-k="cue" style="top:520px">Tap to unwrap</div>
+      <div class="cue tt" data-k="cue" style="top:520px">Tap to start</div>
       <div class="logo" data-k="lg" style="left:18px;top:640px;width:354px">${LOGO_W}</div>
     </div>
     <div class="layer bleed" data-k="bl" style="z-index:3">${v('portada2')}</div>`,
@@ -189,7 +190,7 @@ add({
       <div class="t wh rise" data-k="s1" style="top:470px;font-size:28px;line-height:1.12">share their materials with this community.</div>
       <div class="c" style="${circ(195, 175, 190)}">${v('manos6')}</div>
       <div class="t tt rise" data-k="s2" style="top:310px;font-size:26px;line-height:1.14">46 brands share their materials with this community.</div>
-      <div class="t tt rise" data-k="s3" style="top:430px;font-size:46px;line-height:1.05"><span class="hl">Yours</span> is one of them.</div>
+      <div class="t tt rise" data-k="s3" style="top:430px;font-size:46px;line-height:1.05"><span class="hl">Yours</span> could be one of them in 2027.</div>
     </div>`,
   run(S) {
     const b = S.q('.burst');
@@ -523,51 +524,160 @@ add({
   },
 });
 
-// 15 · User Dashboard
-const SLIDE = [['Explore,', 24, 180], ['save,', 96, 240], ['borrow', 56, 300], ['and compare', 110, 360]];
-const DASH_MS = 23000; // duración del vídeo del dashboard
+// 15 · Presentación del dashboard: fondo negro para separarlo de los eventos
 add({
-  theme: '', name: 'dashboard',
+  theme: 'dark', name: 'dashintro',
   html: () => `
     <div class="stage">
-      <div class="t tt" data-k="a" style="top:230px;font-size:46px;line-height:1.32">${W('The library now lives')} ${ic(im('wood', 'drift'), '1.3em', 'c1 soft flat')} ${W('online too.')}</div>
-      <div class="burst" data-k="vid" style="left:0;top:250px;width:390px;height:219px;background:#fff">${v('dash_h')}</div>
-      <div data-k="sl" class="hide">
-        ${SLIDE.map(([w, x, y]) => `<div class="sl" style="top:${y + 44}px"></div><div class="slw" style="left:${x}px;top:${y}px"><span>${w}</span></div>`).join('')}
-        <div class="t rise" data-k="m" style="top:430px;font-size:26px;line-height:1.18">materials from wherever you work.</div>
-      </div>
-      <div class="c" style="${circ(270, 130, 130)}">${im('wood', 'drift')}</div>
-      <div class="t tt rise" data-k="b" style="top:240px;font-size:26px;line-height:1.18">Explore, save, borrow and compare materials from wherever you work.</div>
-      <a class="btn" href="${DASH_URL}" target="_blank" rel="noopener" style="top:540px">Explore the dashboard</a>
+      <div class="c" style="${circ(195, 190, 240)}">${v('catalogo')}</div>
+      <div class="t tt wh" data-k="a" style="top:350px;font-size:46px;line-height:1.08">${W('This year, we launched our dashboard.')}</div>
+      <div class="t tt wh" data-k="b" style="top:250px;font-size:62px;line-height:1.12">${W('See what architects choose')}<span class="w">.</span></div>
+      <div class="c" data-k="c2" style="${circ(300, 150, 130)}">${v('manos3')}</div>
     </div>`,
   run(S) {
-    const ws = S.qa('[data-k=a] .w'); const vb = S.q('[data-k=vid]'); const vd = vb.querySelector('video');
-    vd.loop = false; vd.pause();
-    ws.forEach((w, i) => S.T(100 + i * 100 + (i > 3 ? 250 : 0), () => w.classList.add('on')));
-    S.T(520, () => S.q('.c1').classList.add('on'));
-    S.T(3800, () => { S.q('[data-k=a]').classList.add('hide'); vd.currentTime = 0; vd.play().catch(() => {}); vb.classList.add('on'); });
-    const t2 = 3800 + DASH_MS;
-    S.T(t2, () => {
-      vb.classList.add('hide');
-      const sl = S.q('[data-k=sl]'); sl.classList.remove('hide');
-      sl.querySelectorAll('.slw').forEach((x, i) => S.T(i * 150, () => x.classList.add('on')));
-      S.T(700, () => S.q('[data-k=m]').classList.add('on'));
-    });
-    S.T(t2 + 4000, () => {
-      S.q('[data-k=sl]').classList.add('hide'); S.q('.c').classList.add('on'); S.q('[data-k=b]').classList.add('on');
-      S.T(500, () => S.q('.btn').classList.add('on'));
+    const c = S.q('.c');
+    const words = (k, t0, step) => S.qa(`[data-k=${k}] .w`).forEach((w, i) => S.T(t0 + i * step, () => w.classList.add('on')));
+    S.T(300, () => { const vd = c.querySelector('video'); vd.currentTime = 0; vd.play().catch(() => {}); c.classList.add('on'); });
+    words('a', 500, 90);
+    S.T(3900, () => { // el círculo del catálogo se encoge y a su lado se abre el de las manos
+      S.q('[data-k=a]').classList.add('hide');
+      Object.assign(c.style, { left: '24px', top: '85px', width: '130px', height: '130px' });
+      S.T(250, () => S.q('[data-k=c2]').classList.add('on'));
+      words('b', 350, 140);
     });
   },
 });
 
-// 16 · Agradecimiento
+// 16 · Dashboard para partners (1): el gesto. Una persona coge una muestra y la marca lo ve
+const STEPS = [['They scan it,', 'Scanned'], ['save it,', 'Saved'], ['borrow it.', 'Borrowed']];
+add({
+  theme: '', name: 'sample',
+  html: () => `
+    <div class="layer bleed" data-k="bl" style="z-index:3">${v('coge')}</div>
+    <div class="stage">
+      <div class="t tt" data-k="a" style="top:210px;font-size:46px;line-height:1.32">${W('An architect picks up')} ${ic(v('coge', 'low'), '1.3em', 'c1 soft flat')} ${W('your sample.')}</div>
+      <div class="c" data-k="c" style="${circ(195, 190, 240)}">
+        <div class="step on" data-k="p0">${v('escanea')}</div>
+        <div class="step" data-k="p1">${im('wood')}<svg class="heart" viewBox="0 0 24 24"><path d="M12 20.5C5 15.6 2.5 12.3 2.5 8.7 2.5 6 4.6 4 7.1 4c1.9 0 3.7 1 4.9 2.9C13.200 5 15 4 16.900 4c2.500 0 4.600 2 4.600 4.700 0 3.600-2.500 6.900-9.500 11.800z"/></svg></div>
+        <div class="step" data-k="p2">${v('caja')}</div>
+      </div>
+      ${STEPS.map((s, i) => `<div class="t tt rise" data-k="s${i}" style="top:${350 + i * 54}px;font-size:44px;line-height:1.1">${s[0]}</div>`).join('')}
+      <div data-k="rep" class="hide">
+        <div class="t tt rise" data-k="see" style="top:170px;font-size:76px;line-height:1.02">And <span class="hl">you</span><br>see it.</div>
+        ${STEPS.map((s, i) => `<div class="t row rise" data-k="r${i}" style="top:${400 + i * 56}px"><span>${s[1]}</span><span>+1</span></div>`).join('')}
+      </div>
+    </div>`,
+  run(S) {
+    const ws = S.qa('[data-k=a] .w'), c1 = S.q('.c1'), bl = S.q('[data-k=bl]');
+    ws.forEach((w, i) => S.T(100 + i * 110 + (i > 3 ? 250 : 0), () => w.classList.add('on')));
+    S.T(560, () => c1.classList.add('on'));
+    S.T(3300, () => { // el círculo crece hasta ocupar toda la pantalla
+      const r = c1.getBoundingClientRect(), fr = S.frame.getBoundingClientRect();
+      const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
+      const bv = bl.querySelector('video'); bv.currentTime = 0; bv.play().catch(() => {});
+      bl.style.transition = 'none'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`; bl.classList.add('on');
+      requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .7s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${Math.hypot(fr.width, fr.height)}px at ${x}px ${y}px)`; }));
+      S.T(350, () => S.bar('w'));
+    });
+    S.T(5700, () => {
+      bl.classList.remove('on'); S.bar('k'); S.q('[data-k=a]').classList.add('hide');
+      const sv = S.q('[data-k=p0] video'); sv.currentTime = 0; sv.play().catch(() => {});
+      S.q('[data-k=c]').classList.add('on');
+    });
+    // cada gesto cambia lo que se ve en el círculo y añade su línea
+    STEPS.forEach((s, i) => S.T(5900 + i * 1400, () => {
+      STEPS.forEach((x, j) => S.q(`[data-k=p${j}]`).classList.toggle('on', i === j));
+      S.q(`[data-k=s${i}]`).classList.add('on');
+      if (i === 1) S.T(350, () => S.q('.heart').classList.add('on'));
+    }));
+    S.T(10400, () => {
+      S.q('[data-k=c]').classList.add('hide'); STEPS.forEach((s, i) => S.q(`[data-k=s${i}]`).classList.add('hide'));
+      S.q('[data-k=rep]').classList.remove('hide');
+      S.T(50, () => S.q('[data-k=see]').classList.add('on'));
+      STEPS.forEach((s, i) => S.T(450 + i * 180, () => S.q(`[data-k=r${i}]`).classList.add('on')));
+    });
+  },
+});
+
+// 17 · Dashboard para partners (2): el informe. Todos los datos son de ejemplo
+const MATS = [['Oak plank', 22, 12, 4], ['Wool felt', 17, 9, 3], ['Terrazzo', 14, 6, 3], ['Cork tile', 11, 5, 1]]; // nombre, aperturas, escaneos, guardados
+// 17 personas: cada número es una de ellas y aparece una vez por profesión y otra por región
+const PROF = [['Architect', [0, 1, 2, 3, 4, 5, 6]], ['Interior architect', [7, 8, 9, 10, 11]], ['Designer', [12, 13, 14]], ['Contractor', [15]], ['Student', [16]]];
+const REGI = [['Brussels', [7, 0, 1, 2, 8, 3, 12, 9, 4]], ['Flanders', [5, 10, 13, 6, 16]], ['Wallonia', [11, 14]], ['International', [15]]];
+const LEAD = 7; // la persona que se convierte en contacto
+const rowY = i => 330 + i * 52;
+add({
+  theme: '', name: 'report',
+  html: () => {
+    const groups = (g, k) => `<div data-k="${k}">${g.map(([n, l], i) => `<div class="t row sm rise" style="top:${rowY(i)}px;font-size:16px"><span>${n}</span></div>`).join('')}</div>`;
+    return `
+    <div class="stage">
+      <div data-k="b1">
+        <div class="t tt rise" data-k="h1" style="top:110px;font-size:60px;line-height:1.06"><span class="hl">What</span> they choose.</div>
+        <div class="t row head rise" style="top:290px"><span>Your materials</span><i>Opens</i><i>Scans</i><i>Saved</i></div>
+        ${MATS.map((m, i) => `<div class="t row sm rise" style="top:${rowY(i)}px"><span>${m[0]}</span>${[1, 2, 3].map(j => `<i data-n="${m[j]}">0</i>`).join('')}</div>`).join('')}
+      </div>
+      <div data-k="b2" class="hide">
+        <div class="t tt rise" data-k="h2" style="top:110px;font-size:60px;line-height:1.06"><span class="hl">Who</span> they are.</div>
+        <div class="t lab" data-k="by" style="top:296px">By profession</div>
+        ${groups(PROF, 'gp')}${groups(REGI, 'gr')}
+      </div>
+      <div data-k="dots" class="hide">${Array.from({ length: 17 }, (_, i) => `<div class="dt" data-k="d${i}"></div>`).join('')}</div>
+      <div data-k="b3" class="hide">
+        <div class="t tt rise" data-k="h3" style="top:100px;font-size:60px;line-height:1.06">Who to <span class="hl">contact</span>.</div>
+        <div class="t rise" data-k="ini" style="left:24px;right:auto;width:110px;top:281px;text-align:center;font-size:38px;line-height:1">ÉM</div>
+        <div class="t rise" data-k="nm" style="left:152px;top:264px;font-size:28px;line-height:1.1">Élise Martens</div>
+        <div class="t rise" data-k="pr" style="left:152px;top:302px;font-size:16px;line-height:1.3">Interior architect<br>Hospitality, Brussels</div>
+        <div class="t row sm rise" style="top:396px"><span>Oak plank</span><span>Saved, borrowed</span></div>
+        <div class="t row sm rise" style="top:448px"><span>Terrazzo</span><span>Saved</span></div>
+        <div class="t rise" data-k="ok" style="top:516px;font-size:18px;line-height:1.3">Shared with their consent.</div>
+      </div>
+      <div class="t" data-k="ex" style="top:640px;font-size:13px">Example data</div>
+      <div class="c" style="${circ(195, 190, 240)}">${v('manos3')}</div>
+      <div class="t tt rise" data-k="fin" style="top:350px;font-size:64px;line-height:1.06">Your report, <span class="hl">every month</span>.</div>
+    </div>`;
+  },
+  run(S) {
+    const K = k => S.q(`[data-k=${k}]`);
+    const rows = (k, t0 = 0) => S.qa(`[data-k=${k}] .row`).forEach((r, i) => S.T(t0 + i * 130, () => r.classList.add('on')));
+    // coloca cada círculo en la fila de su grupo
+    const place = g => g.forEach(([, l], i) => l.forEach((id, j) => Object.assign(K(`d${id}`).style, { left: `${178 + j * 21}px`, top: `${rowY(i) + 10}px` })));
+    S.T(100, () => K('h1').classList.add('on'));
+    rows('b1', 300);
+    S.T(500, () => S.qa('[data-k=b1] i[data-n]').forEach(n => count(n, +n.dataset.n, 900)));
+    S.T(4200, () => {
+      K('b1').classList.add('hide'); K('b2').classList.remove('hide'); K('dots').classList.remove('hide'); place(PROF);
+      S.T(50, () => K('h2').classList.add('on'));
+      rows('gp', 300);
+      for (let i = 0; i < 17; i++) S.T(300 + i * 35, () => K(`d${i}`).classList.add('on'));
+    });
+    S.T(6900, () => { // las mismas personas se reordenan por región
+      K('gp').classList.add('hide'); K('by').textContent = 'By region'; rows('gr', 100); place(REGI);
+    });
+    S.T(9300, () => { // una de ellas pasa a ser un contacto
+      K('b2').classList.add('hide'); K('b3').classList.remove('hide');
+      for (let i = 0; i < 17; i++) if (i !== LEAD) K(`d${i}`).classList.remove('on');
+      const d = K(`d${LEAD}`); d.classList.add('lead'); Object.assign(d.style, { left: '24px', top: '244px' });
+      S.T(50, () => K('h3').classList.add('on'));
+      ['ini', 'nm', 'pr'].forEach((k, i) => S.T(500 + i * 150, () => K(k).classList.add('on')));
+      rows('b3', 800);
+      S.T(1200, () => K('ok').classList.add('on'));
+    });
+    S.T(13600, () => {
+      ['b3', 'dots', 'ex'].forEach(k => K(k).classList.add('hide'));
+      S.q('.c').classList.add('on'); S.T(250, () => K('fin').classList.add('on'));
+    });
+  },
+});
+
+// 18 · Agradecimiento
 add({
   theme: '', name: 'thanks',
   html: () => `
     <div class="stage">
       <div class="burst" style="left:58px;top:140px;width:274px;height:380px">${stack(B_TH)}</div>
       <div class="c" style="${circ(195, 190, 220)}">${v('estanteria_th')}<img alt="" style="position:absolute;inset:0;display:none"></div>
-      <div class="t tt rise" data-k="s" style="top:350px;font-size:46px;line-height:1.08">Thank you for being part of <span class="hl">our 2026</span>.</div>
+      <div class="t tt rise" data-k="s" style="top:350px;font-size:46px;line-height:1.08">Thank you for following <span class="hl">our 2026</span>.</div>
     </div>`,
   run(S) {
     const b = S.q('.burst');
@@ -584,53 +694,19 @@ add({
   },
 });
 
-// 17 · Cierre: el regalo
+// 19 · Cierre
 add({
-  theme: '', name: 'gift', last: true,
+  theme: 'yel', name: 'close', last: true,
   html: () => `
-    <div class="layer reveal">
-      <div class="stage">
-        <div class="t" data-k="m1" style="top:150px;font-size:56px;line-height:1.02">Happy Holidays.</div>
-        <div class="t rise" data-k="m2" style="top:260px;font-size:56px;line-height:1.02">See you in 2027.</div>
-        <div class="logo" data-k="lg" style="left:18px;top:520px;width:354px;transform:translateY(60px);opacity:0;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .3s">${LOGO_FULL}</div>
-      </div>
-    </div>
-    <div class="gift" data-k="gift">
-      <div class="gc" data-k="gc">
-        <img class="gp full" data-k="pf" src="media/regalo/papel.jpg" alt="" draggable="false">
-        <img class="gp pl" data-k="pl" src="media/regalo/papel_izq.webp" alt="" draggable="false">
-        <img class="gp pr" data-k="pr" src="media/regalo/papel_der.webp" alt="" draggable="false">
-        <div class="ribbon" data-k="rb">
-          <img class="cordel-h" src="media/regalo/cordel_h.webp" alt="" draggable="false">
-          <img class="cordel" src="media/regalo/cordel.webp" alt="" draggable="false">
-          <img class="knot" data-k="knot" src="media/regalo/bow.webp" alt="" draggable="false">
-        </div>
-      </div>
+    <div class="stage">
+      <div class="t tt rise" data-k="m1" style="top:170px;font-size:72px;line-height:1.02">See you in 2027.</div>
+      <a class="btn inv" data-k="visit" href="${VISIT_URL}" style="top:370px">Plan a visit</a>
+      <div class="logo" data-k="lg" style="left:18px;top:520px;width:354px;transform:translateY(60px);opacity:0;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .3s">${LOGO_FULL}</div>
     </div>`,
   run(S) {
-    const g = { state: 0 }; S.gift = g;
-    const knot = S.q('[data-k=knot]');
-    // el regalo mantiene su proporción y cubre toda la pantalla
-    const gc = S.q('[data-k=gc]');
-    const lay = () => {
-      const W = frame.clientWidth, H = frame.clientHeight, ar = 1170 / 2532;
-      const w = Math.max(W, H * ar), h = w / ar;
-      Object.assign(gc.style, { width: `${w}px`, height: `${h}px`, left: `${(W - w) / 2}px`, top: `${(H - h) / 2}px` });
-    };
-    lay(); addEventListener('resize', lay); S.stop(() => removeEventListener('resize', lay));
-    g.split = () => { if (!g.torn) { g.torn = true; S.q('[data-k=pf]').classList.add('gone'); } };
-    const nudge = () => { if (g.state === 0 && !g.drag) { knot.classList.remove('nudge'); void knot.offsetWidth; knot.classList.add('nudge'); } };
-    // al quitar el lazo, el papel se abre un poco para indicar que se rasga hacia los lados
-    const tease = () => {
-      if (g.state !== 1 || g.drag) return;
-      g.split();
-      const pl = S.q('[data-k=pl]'), pr = S.q('[data-k=pr]');
-      [pl, pr].forEach(x => { x.style.transition = 'transform .35s cubic-bezier(.34,1.56,.64,1)'; });
-      pl.style.transform = 'translateX(-10px) rotate(-.4deg)'; pr.style.transform = 'translateX(10px) rotate(.4deg)';
-      S.T(450, () => { if (g.state === 1 && !g.drag) pl.style.transform = pr.style.transform = 'none'; });
-    };
-    S.int(setInterval(() => { nudge(); tease(); }, 4000));
-    g.nudge = nudge; g.tease = tease;
+    S.T(200, () => S.q('[data-k=m1]').classList.add('on'));
+    S.T(800, () => S.q('[data-k=visit]').classList.add('on'));
+    S.T(1200, () => { const lg = S.q('[data-k=lg]'); lg.style.transform = 'none'; lg.style.opacity = 1; });
   },
 });
 
@@ -772,8 +848,7 @@ frame.addEventListener('pointerdown', e => {
   if (busy) return;
   if (e.target.closest('a,.btn')) return;
   const s = SCREENS[cur];
-  P = { x: e.clientX, y: e.clientY, t: performance.now(), axis: null, id: e.pointerId,
-    knot: !!(s.name === 'gift' && s.ctx && s.ctx.gift && s.ctx.gift.state === 0 && e.target.closest('[data-k=knot]')) };
+  P = { x: e.clientX, y: e.clientY, t: performance.now(), axis: null, id: e.pointerId };
   frame.setPointerCapture(e.pointerId);
 });
 frame.addEventListener('pointermove', e => {
@@ -781,7 +856,6 @@ frame.addEventListener('pointermove', e => {
   const dx = e.clientX - P.x, dy = e.clientY - P.y;
   if (!P.axis && Math.hypot(dx, dy) > 8) P.axis = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x';
   const s = SCREENS[cur];
-  if (s.name === 'gift' && s.ctx && s.ctx.gift) { if (giftMove(s, P, dx, dy)) return; }
   if (P.axis !== 'y') return;
   let d = dy; if ((cur === 0 && d > 0) || (cur === N - 1 && d < 0)) d *= 0.25;
   const H = frame.clientHeight; layout(d, false);
@@ -795,15 +869,14 @@ const endP = e => {
   const dx = e.clientX - p.x, dy = e.clientY - p.y, dt = performance.now() - p.t;
   const s = SCREENS[cur];
   // toque en el tercio izquierdo: vuelve a la pantalla anterior, como en las stories
-  if (!p.axis && dt < 400 && cur > 0 && !p.knot) {
+  if (!p.axis && dt < 400 && cur > 0) {
     const fr = frame.getBoundingClientRect();
     if (p.x - fr.left < fr.width * 0.3) { prevS(); return; }
   }
-  if (s.name === 'gift' && s.ctx && s.ctx.gift && giftEnd(s, p, dx, dy, dt)) return;
   const H = frame.clientHeight;
   if (!p.axis && dt < 400) { // toque
     if (s.tap && s.ctx && s.tap(s.ctx)) return;
-    if (cur > 0 && !s.last && s.ctx && s.ctx.finish()) return; // primer toque: salta al final de la pantalla
+    if (cur > 0 && s.ctx && s.ctx.finish()) return; // primer toque: salta al final de la pantalla
     if (!s.last) next();
     return;
   }
@@ -824,62 +897,9 @@ addEventListener('wheel', e => {
   wheelLock = now + 800; e.deltaY > 0 ? (SCREENS[cur].last ? 0 : next()) : prevS();
 }, { passive: true });
 addEventListener('keydown', e => {
-  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const s = SCREENS[cur]; if (s.tap && s.ctx && s.tap(s.ctx)) return; if (s.last) giftOpenNow(s); else if (!(cur > 0 && s.ctx && s.ctx.finish())) next(); }
+  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const s = SCREENS[cur]; if (s.tap && s.ctx && s.tap(s.ctx)) return; if (!(cur > 0 && s.ctx && s.ctx.finish()) && !s.last) next(); }
   if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); prevS(); }
 });
-
-/* regalo */
-function giftMove(s, p, dx, dy) {
-  const g = s.ctx.gift;
-  if (g.state === 0 && p.knot) {
-    g.drag = true; s.ctx.q('[data-k=rb]').style.transition = 'none';
-    s.ctx.q('[data-k=rb]').style.transform = `translate(${dx}px,${Math.max(0, dy)}px) rotate(${dx / 30}deg)`; return true;
-  }
-  if (g.state === 1 && p.axis === 'x') {
-    g.split(); g.drag = true; const a = Math.abs(dx); const pl = s.ctx.q('[data-k=pl]'), pr = s.ctx.q('[data-k=pr]');
-    [pl, pr].forEach(x => { x.style.transition = 'none'; });
-    pl.style.transform = `translateX(${-a}px) rotate(${-a / 40}deg)`; pr.style.transform = `translateX(${a}px) rotate(${a / 40}deg)`;
-    return true;
-  }
-  if (g.state === 0 && p.axis === 'y' && !p.knot) return false;
-  return g.state === 1 && p.axis === 'x';
-}
-function giftEnd(s, p, dx, dy, dt) {
-  const g = s.ctx.gift; const H = frame.clientHeight, Wd = frame.clientWidth;
-  if (RM && g.state < 2 && !p.axis) { giftOpenNow(s); return true; }
-  if (g.state === 0 && p.knot) {
-    g.drag = false; const rb = s.ctx.q('[data-k=rb]'); rb.style.transition = 'transform .5s cubic-bezier(.34,1.3,.64,1)';
-    if (!p.axis) { g.nudge(); return true; }
-    const far = Math.hypot(dx, Math.max(0, dy));
-    if (far > H * 0.2) {
-      const k = (H * 1.3) / far; rb.style.transition = 'transform .6s cubic-bezier(.4,0,.6,1)';
-      rb.style.transform = `translate(${dx * k}px,${Math.max(0, dy) * k}px) rotate(${dx / 10}deg)`; g.state = 1; s.ctx.T(900, () => g.tease());
-    } else rb.style.transform = 'none';
-    return true;
-  }
-  if (g.state === 1 && p.axis === 'x') {
-    g.drag = false; const pl = s.ctx.q('[data-k=pl]'), pr = s.ctx.q('[data-k=pr]');
-    [pl, pr].forEach(x => { x.style.transition = 'transform .6s cubic-bezier(.2,.8,.2,1)'; });
-    if (Math.abs(dx) > Wd * 0.2) openReveal(s); else { pl.style.transform = pr.style.transform = 'none'; }
-    return true;
-  }
-  if (g.state < 2 && !p.axis) { if (g.state === 0) g.nudge(); return true; }
-  return false;
-}
-function giftOpenNow(s) {
-  if (!s.ctx || !s.ctx.gift || s.ctx.gift.state === 2) return;
-  s.ctx.q('[data-k=rb]').style.transform = `translateY(${frame.clientHeight * 1.2}px)`;
-  openReveal(s);
-}
-function openReveal(s) {
-  const g = s.ctx.gift; g.split(); g.state = 2; const Wd = frame.clientWidth;
-  s.ctx.q('[data-k=pl]').style.transform = `translateX(${-Wd}px) rotate(-8deg)`;
-  s.ctx.q('[data-k=pr]').style.transform = `translateX(${Wd}px) rotate(8deg)`;
-  s.ctx.bar('k');
-  s.ctx.T(600, () => { s.ctx.q('[data-k=gift]').classList.add('hide'); });
-  s.ctx.T(1500, () => s.ctx.q('[data-k=m2]').classList.add('on'));
-  s.ctx.T(2000, () => { const lg = s.ctx.q('[data-k=lg]'); lg.style.transform = 'none'; lg.style.opacity = 1; });
-}
 
 /* arranque */
 render(0); render(1);
