@@ -7,7 +7,7 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 #app{position:fixed;inset:0;display:flex;justify-content:center;align-items:stretch}
 #frame{position:relative;height:100%;width:100%;overflow:hidden;background:#fff}
-@media (min-aspect-ratio:3/4){#frame{max-width:min(480px,calc(100dvh * 0.54))}}
+@media (min-aspect-ratio:3/4){html:not(.wide) #frame{max-width:min(480px,calc(100dvh * 0.54))}}
 
 /* barra de progreso */
 #bar{position:absolute;z-index:50;top:max(14px,env(safe-area-inset-top));left:22px;right:22px;height:1px;
@@ -151,3 +151,14 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
 
 /* oculta el botón de play del iPhone */
 video::-webkit-media-controls,video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}
+
+/* versión horizontal para presentar: texto a la izquierda, imagen a la derecha */
+.wide .stage{width:1280px}
+.wide .bleed:not(.bleed .bleed),.wide .strips{left:50%}
+.wide .burst:not([data-k=v3]){left:260px!important;top:110px!important;width:760px!important;height:500px!important}
+.wide .k1.on{width:var(--wd)!important;height:var(--wd)!important;margin:0}
+.wide .frost .n{font-size:130px}
+.wide .frost .u{font-size:30px}
+.wide .dt.lead{width:170px!important;height:170px!important}
+.wide .lab{letter-spacing:.2em}
+.wide .stage .wh{text-shadow:none}

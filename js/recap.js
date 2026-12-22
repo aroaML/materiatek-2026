@@ -6,9 +6,15 @@
 
 const Y = '#EBF658';
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// WIDE: pantalla horizontal (portátil o proyector). En móvil siempre es false y la web se ve en vertical, como stories
+const wideMQ = matchMedia('(min-width:900px) and (min-aspect-ratio:5/4)');
+let WIDE = wideMQ.matches;
 const IMG = n => `media/img/${n}.jpg`;
 const VID = n => `media/vid/${n}.mp4`;
 const range = (g, a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(`${g}_${String(i).padStart(2, '0')}`); return r; };
+// clips con más calidad para la versión horizontal (media/vid/w); en móvil no se cargan
+const HI = ['manos1', 'manos2', 'manos3', 'manos4', 'in_kiel', 'in_douel', 'in_hier2', 'in_rond', 'aw1', 'coge', 'elige'];
+const vb = (n, cls) => v(WIDE && HI.includes(n) ? `w/${n}` : n, cls);
 // vídeo: mientras carga se ve su primer fotograma (media/vid/nombre.jpg)
 const v = (n, cls = '') => `<video class="${cls}" src="${VID(n)}" poster="media/vid/${n}.jpg" muted playsinline loop autoplay preload="auto" disablepictureinpicture></video>`;
 const im = (n, cls = '') => `<img class="${cls}" src="${IMG(n)}" alt="" draggable="false">`;
@@ -93,6 +99,8 @@ function cycle(img, list, every, start = 0) {
   ahead();
   return setInterval(() => { i++; img.src = IMG(list[i % list.length]); ahead(); }, every);
 }
+// radio que necesita un círculo centrado en x, y para cubrir toda la capa
+const reach = (b, x, y) => Math.hypot(Math.max(x, b.width - x), Math.max(y, b.height - y));
 function count(el, to, ms = 800, fmt = n => n.toLocaleString('en-US')) {
   if (RM || WARP) { el.textContent = fmt(to); return; }
   const t0 = performance.now();
@@ -115,10 +123,10 @@ add({
   html: () => `
     <div class="stage">
       <div class="t tt center" data-k="tx" style="top:250px;font-size:44px;line-height:1.15">Look back ${ic(v('portada_circ'), '.62em', 'k1')}<br>at 2026</div>
-      <div class="cue tt" data-k="cue" style="top:520px">Tap to start</div>
+      <div class="cue tt" data-k="cue" style="top:520px">${WIDE ? 'Click to start' : 'Tap to start'}</div>
       <div class="logo" data-k="lg" style="left:18px;top:640px;width:354px">${LOGO_W}</div>
     </div>
-    <div class="layer bleed" data-k="bl" style="z-index:3">${v('portada2')}</div>`,
+    <div class="layer bleed" data-k="bl" style="z-index:3">${vb('portada2')}</div>`,
   run(S) {
     const c = S.q('.k1'); const vd = c.querySelector('video'); vd.style.opacity = 0;
     const bv = S.q('[data-k=bl] video'); bv.loop = false; bv.pause(); bv.currentTime = 0; // empieza parado en el primer fotograma
@@ -127,19 +135,19 @@ add({
   },
   tap(S) {
     if (S.expanded) return false; // segundo toque: pasa a la siguiente pantalla
-    S.expanded = true;
+    S.expanded = true; if (WIDE) S.q('[data-k=cue]').classList.add('gone');
     const c = S.q('.k1'); const vd = c.querySelector('video');
     if (!c.classList.contains('on')) { c.classList.add('on'); }
     c.style.setProperty('--d', '1.6em'); vd.style.opacity = 1;
     S.T(c.getBoundingClientRect().width < 40 ? 450 : 0, () => {
-      const r = c.getBoundingClientRect(), fr = S.frame.getBoundingClientRect();
+      const bl = S.q('[data-k=bl]'), r = c.getBoundingClientRect(), fr = bl.getBoundingClientRect();
       const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
-      const bl = S.q('[data-k=bl]'), bv = bl.querySelector('video');
+      const bv = bl.querySelector('video');
       bl.style.transition = 'none'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`; bl.classList.add('on');
       bv.play().catch(() => {});
       requestAnimationFrame(() => requestAnimationFrame(() => {
         bl.style.transition = 'clip-path 1s cubic-bezier(.65,0,.25,1)';
-        bl.style.clipPath = `circle(${Math.hypot(fr.width, fr.height)}px at ${x}px ${y}px)`;
+        bl.style.clipPath = `circle(${reach(fr, x, y)}px at ${x}px ${y}px)`;
       }));
       S.T(500, () => S.bar('w'));
       S.T(1100, () => { vd.dataset.hold = 1; vd.pause(); });
@@ -183,7 +191,7 @@ function miniBurst(S, img, list, last) {
 add({
   theme: '', name: 'partners',
   html: () => `
-    <div class="layer bleed" data-k="bl">${v('manos1', 'drift')}</div>
+    <div class="layer bleed" data-k="bl">${vb('manos1', 'drift')}</div>
     <div class="stage">
       <div class="burst" style="left:58px;top:150px;width:274px;height:380px">${stack(B_MANOS)}</div>
       <div class="frost" style="${circ(195, 290, 250)}"><div class="n">0</div><div class="u gone">brands</div></div>
@@ -199,7 +207,7 @@ add({
       b.classList.add('hide'); S.q('[data-k=bl]').classList.add('on'); S.bar('w');
       const f = S.q('.frost'); f.classList.add('on'); S.T(250, () => count(f.querySelector('.n'), 46, 800));
     });
-    S.T(3500, () => { S.q('.frost .u').classList.remove('gone'); S.q('[data-k=s1]').classList.add('on'); });
+    S.T(3500, () => { S.q('.frost .u').classList.remove('gone'); S.q(WIDE ? '[data-k=s2]' : '[data-k=s1]').classList.add('on'); });
     S.T(6800, () => {
       S.q('[data-k=bl]').classList.remove('on'); S.bar('k');
       S.q('.frost').classList.add('hide'); S.q('[data-k=s1]').classList.add('hide');
@@ -252,25 +260,27 @@ add({
       </div>
     </div>
     <div class="layer bleed" data-k="bl" style="z-index:3">
-      <div class="layer bleed on" data-k="v0">${v('manos2', 'drift')}</div>
-      <div class="layer bleed" data-k="v1">${v('manos3', 'drift')}</div>
-      <div class="layer bleed" data-k="v2">${v('manos4', 'drift')}</div>
+      <div class="layer bleed on" data-k="v0">${vb('manos2', 'drift')}</div>
+      <div class="layer bleed" data-k="v1">${vb('manos3', 'drift')}</div>
+      <div class="layer bleed" data-k="v2">${vb('manos4', 'drift')}</div>
     </div>`,
   run(S) {
     const ws = S.qa('.w'); const c = S.q('.c1');
     ws.slice(0, 7).forEach((w, i) => S.T(100 + i * 110, () => w.classList.add('on')));
     S.T(950, () => c.classList.add('on'));
     S.T(2300, () => { // el círculo crece hasta ocupar toda la pantalla
-      const r = c.getBoundingClientRect(), fr = S.frame.getBoundingClientRect();
+      const r = c.getBoundingClientRect(), fr = S.q('[data-k=bl]').getBoundingClientRect();
       const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
       const bl = S.q('[data-k=bl]');
       bl.style.transition = 'none'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`; bl.classList.add('on');
-      requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .7s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${Math.hypot(fr.width, fr.height)}px at ${x}px ${y}px)`; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .7s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${reach(fr, x, y)}px at ${x}px ${y}px)`; }));
       S.T(350, () => S.bar('w'));
       for (let i = 1; i < 3; i++) S.T(i * 900, () => { S.q(`[data-k=v${i - 1}]`).classList.remove('on'); S.q(`[data-k=v${i}]`).classList.add('on'); });
       S.T(2700, () => { // vuelve a ser un círculo
-        bl.style.transition = 'clip-path .6s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`;
-        S.T(600, () => { bl.classList.remove('on'); S.bar('k'); });
+        if (!WIDE) { // en horizontal el vídeo se queda a la derecha del texto
+          bl.style.transition = 'clip-path .6s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`;
+          S.T(600, () => { bl.classList.remove('on'); S.bar('k'); });
+        }
         ws.slice(7).forEach((w, i) => S.T(800 + i * 130, () => w.classList.add('on')));
       });
     });
@@ -313,16 +323,18 @@ add({
 });
 function explode(S) {
   ['mo', 'nm', 'ty', 'ph'].forEach(k => S.q(`[data-k=${k}]`).classList.add('hide'));
-  const spots = [[18, 50, 120, 160, 'ev_mutina'], [252, 40, 115, 150, 'ev_inti'], [150, 30, 85, 70, 'ev_igu'], [150, 130, 70, 95, 'ev_hem'],
+  const spots = WIDE ? [[60, 60, 240, 170, 'ev_mutina'], [330, 40, 170, 200, 'ev_inti'], [540, 60, 200, 140, 'ev_igu'], [780, 40, 170, 200, 'ev_hem'], [990, 70, 230, 160, 'ev_gavra'],
+    [60, 480, 220, 190, 'ev_knauf'], [320, 500, 170, 180, 'ev_hier'], [530, 520, 220, 150, 'ev_porce'], [790, 490, 170, 190, 'ev_trad'], [1000, 490, 220, 180, 'ev_douel']]
+    : [[18, 50, 120, 160, 'ev_mutina'], [252, 40, 115, 150, 'ev_inti'], [150, 30, 85, 70, 'ev_igu'], [150, 130, 70, 95, 'ev_hem'],
     [292, 200, 80, 60, 'ev_gavra'], [16, 470, 140, 100, 'ev_knauf'], [238, 470, 135, 175, 'ev_hier'], [160, 560, 80, 105, 'ev_porce'], [30, 590, 90, 110, 'ev_trad'], [175, 470, 55, 70, 'ev_douel']];
   const box = S.q('[data-k=col]');
   spots.forEach(([x, y, w, h, n], i) => {
     const d = document.createElement('div'); d.className = 'col';
     Object.assign(d.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`,
-      transform: `translate(${195 - x - w / 2}px,${360 - y - h / 2}px) scale(.05)` });
+      transform: `translate(${(WIDE ? 640 : 195) - x - w / 2}px,${360 - y - h / 2}px) scale(.05)` });
     d.innerHTML = im(n); box.appendChild(d);
     S.T(20 + i * 25, () => { d.style.transform = 'none'; });
-    if (!RM) S.T(500, () => { d.style.transition = 'transform 9s linear'; d.style.transform = `translate(${(x + w / 2 - 195) * 0.06}px,${(y + h / 2 - 360) * 0.06}px)`; });
+    if (!RM) S.T(500, () => { d.style.transition = 'transform 9s linear'; d.style.transform = `translate(${(x + w / 2 - (WIDE ? 640 : 195)) * 0.06}px,${(y + h / 2 - 360) * 0.06}px)`; });
   });
   S.T(450, () => S.q('[data-k=fin]').classList.add('on'));
 }
@@ -349,6 +361,8 @@ add({
     S.T(4450, () => {
       S.q('.strips').classList.add('hide'); S.bar('k');
       const c = S.q('.c'); c.classList.add('on'); S.int(cycle(c.querySelector('img'), ['sp_knauf', 'sp_porce', 'sp_igu'], 1000));
+    });
+    S.T(WIDE ? 1700 : 4450, () => {
       const n = S.q('[data-k=n]'); n.classList.add('on'); count(n, 15, 700);
       S.T(350, () => S.q('[data-k=s]').classList.add('on'));
     });
@@ -363,7 +377,7 @@ add({
   theme: 'mag', name: 'inspire',
   html: () => `
     <div class="layer bleed" data-k="bl">
-      ${SPEAKERS.map((s, i) => `<div class="layer bleed" data-k="f${i}">${s[2] ? v(s[0], 'drift') : im(s[0], 'm drift')}</div>`).join('')}
+      ${SPEAKERS.map((s, i) => `<div class="layer bleed" data-k="f${i}">${s[2] ? vb(s[0], 'drift') : im(s[0], 'm drift')}</div>`).join('')}
       <div class="t wh" data-k="cap" style="left:22px;bottom:34px;font-size:18px"></div>
     </div>
     <div class="stage">
@@ -377,7 +391,7 @@ add({
       SPEAKERS.forEach((s, i) => S.T(i * 150, () => S.q(`.a${i}`).classList.add('on')));
     });
     S.T(INS_B2, () => {
-      const bl = S.q('[data-k=bl]'); bl.classList.add('on'); S.bar('w'); S.q('[data-k=a]').classList.add('gone');
+      const bl = S.q('[data-k=bl]'); bl.classList.add('on'); S.bar('w'); if (!WIDE) S.q('[data-k=a]').classList.add('gone');
       SPEAKERS.forEach((s, i) => S.T(i * SPK_MS, () => {
         SPEAKERS.forEach((x, j) => S.q(`[data-k=f${j}]`).classList.toggle('on', i === j));
         const fv = S.q(`[data-k=f${i}] video`); if (fv) { fv.currentTime = 0; fv.play().catch(() => {}); }
@@ -399,7 +413,7 @@ add({
 add({
   theme: '', name: 'aw',
   html: () => `
-    <div class="layer bleed on" data-k="v1">${v('aw1', 'drift')}</div>
+    <div class="layer bleed on" data-k="v1">${vb('aw1', 'drift')}</div>
     <div class="layer"><div class="strips hide">${'<div><img alt=""></div>'.repeat(3)}</div></div>
     <div class="layer bleed" data-k="v2">${im('aw_02', 'drift')}</div>
     <div class="stage">
@@ -409,6 +423,7 @@ add({
     </div>`,
   run(S) {
     S.bar('w'); preload(B_AW);
+    if (WIDE) S.T(300, () => S.q('[data-k=s]').classList.add('on'));
     S.T(1600, () => {
       S.q('[data-k=v1]').classList.remove('on');
       const st = S.q('.strips'); st.classList.remove('hide'); const imgs = st.querySelectorAll('img');
@@ -458,7 +473,7 @@ add({
   run(S) {
     S.bar('w'); preload(B_OTG);
     S.T(2600, () => {
-      S.q('[data-k=v1]').classList.remove('on'); S.q('[data-k=f1]').classList.add('hide');
+      S.q('[data-k=v1]').classList.remove('on'); if (!WIDE) S.q('[data-k=f1]').classList.add('hide');
       const st = S.q('.strips'); st.classList.remove('hide'); const imgs = st.querySelectorAll('img');
       // tres grupos de fotos distintas entre sí
       [[800, ['otg_05', 'otg_12', 'otg_14']], [1050, ['otg_06', 'otg_09', 'otg_16']], [900, ['otg_07', 'otg_10', 'otg_01']]].forEach(([ms, l], i) => S.int(cycle(imgs[i], l, ms)));
@@ -467,7 +482,7 @@ add({
       S.q('.strips').classList.add('hide'); S.dark(true);
       S.q('.c').classList.add('on'); const f = S.q('.frost'); f.classList.add('on'); S.T(250, () => count(f.querySelector('.n'), 191, 800));
     });
-    S.T(6200, () => S.q('[data-k=s]').classList.add('on'));
+    S.T(WIDE ? 5300 : 6200, () => { S.q('[data-k=f1]').classList.add('hide'); S.q('[data-k=s]').classList.add('on'); });
   },
 });
 
@@ -475,7 +490,7 @@ add({
 add({
   theme: '', name: 'anniversary',
   html: () => `
-    <div class="layer bleed" data-k="bl" style="transition:clip-path .7s cubic-bezier(.5,0,.2,1)">${v('go_open', 'drift')}</div>
+    <div class="layer bleed" data-k="bl" style="transition:clip-path .7s cubic-bezier(.5,0,.2,1)">${vb('go_open', 'drift')}</div>
     <div class="stage">
       <div class="c" style="${circ(195, 190, 240)}">${v('espacio')}</div>
       <div class="t tt" data-k="txt" style="top:350px;font-size:46px;line-height:1.08">
@@ -488,11 +503,11 @@ add({
     S.T(550, () => S.q('.c1').classList.add('on'));
     S.T(1500, () => {
       // el círculo crece hasta ocupar toda la pantalla
-      const r = S.q('.c1').getBoundingClientRect(), fr = S.frame.getBoundingClientRect();
+      const r = S.q('.c1').getBoundingClientRect(), fr = S.q('[data-k=bl]').getBoundingClientRect();
       const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
       const bl = S.q('[data-k=bl]'); bl.style.transition = 'none'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`;
-      bl.classList.add('on'); S.q('[data-k=txt]').classList.add('gone');
-      requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .6s cubic-bezier(.5,0,.2,1)'; bl.style.clipPath = `circle(${Math.hypot(fr.width, fr.height)}px at ${x}px ${y}px)`; }));
+      bl.classList.add('on'); S.q(WIDE ? '.c1' : '[data-k=txt]').classList.add('gone');
+      requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .6s cubic-bezier(.5,0,.2,1)'; bl.style.clipPath = `circle(${reach(fr, x, y)}px at ${x}px ${y}px)`; }));
       S.bar('w');
     });
     S.T(4300, () => {
@@ -528,22 +543,25 @@ add({
 add({
   theme: 'dark', name: 'dashintro',
   html: () => `
+    <div class="layer bleed" data-k="bl">${vb('elige')}</div>
     <div class="stage">
       <div class="c" style="${circ(195, 190, 240)}">${v('catalogo')}</div>
       <div class="t tt wh" data-k="a" style="top:350px;font-size:46px;line-height:1.08">${W('This year, we launched our dashboard.')}</div>
-      <div class="t tt wh" data-k="b" style="top:250px;font-size:62px;line-height:1.12">${W('See what architects choose')}<span class="w">.</span></div>
-      <div class="c" data-k="c2" style="${circ(300, 150, 130)}">${v('manos3')}</div>
+      <div class="t tt wh" data-k="b" style="top:430px;font-size:62px;line-height:1.1">${W('See what architects choose.')}</div>
     </div>`,
   run(S) {
-    const c = S.q('.c');
+    const c = S.q('.c'), bl = S.q('[data-k=bl]');
     const words = (k, t0, step) => S.qa(`[data-k=${k}] .w`).forEach((w, i) => S.T(t0 + i * step, () => w.classList.add('on')));
     S.T(300, () => { const vd = c.querySelector('video'); vd.currentTime = 0; vd.play().catch(() => {}); c.classList.add('on'); });
     words('a', 500, 90);
-    S.T(3900, () => { // el círculo del catálogo se encoge y a su lado se abre el de las manos
-      S.q('[data-k=a]').classList.add('hide');
-      Object.assign(c.style, { left: '24px', top: '85px', width: '130px', height: '130px' });
-      S.T(250, () => S.q('[data-k=c2]').classList.add('on'));
-      words('b', 350, 140);
+    S.T(3900, () => { // el círculo crece y el catálogo da paso a las manos
+      const r = c.getBoundingClientRect(), fr = bl.getBoundingClientRect();
+      const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
+      const bv = bl.querySelector('video'); bv.currentTime = 0; bv.play().catch(() => {});
+      S.q('[data-k=a]').classList.add('hide'); c.classList.add('hide');
+      bl.style.transition = 'none'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`; bl.classList.add('on');
+      requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .8s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${reach(fr, x, y)}px at ${x}px ${y}px)`; }));
+      words('b', 550, 160);
     });
   },
 });
@@ -553,7 +571,7 @@ const STEPS = [['They scan it,', 'Scanned'], ['save it,', 'Saved'], ['borrow it.
 add({
   theme: '', name: 'sample',
   html: () => `
-    <div class="layer bleed" data-k="bl" style="z-index:3">${v('coge')}</div>
+    <div class="layer bleed" data-k="bl" style="z-index:3">${vb('coge')}</div>
     <div class="stage">
       <div class="t tt" data-k="a" style="top:210px;font-size:46px;line-height:1.32">${W('An architect picks up')} ${ic(v('coge', 'low'), '1.3em', 'c1 soft flat')} ${W('your sample.')}</div>
       <div class="c" data-k="c" style="${circ(195, 190, 240)}">
@@ -572,11 +590,11 @@ add({
     ws.forEach((w, i) => S.T(100 + i * 110 + (i > 3 ? 250 : 0), () => w.classList.add('on')));
     S.T(560, () => c1.classList.add('on'));
     S.T(3300, () => { // el círculo crece hasta ocupar toda la pantalla
-      const r = c1.getBoundingClientRect(), fr = S.frame.getBoundingClientRect();
+      const r = c1.getBoundingClientRect(), fr = S.q('[data-k=bl]').getBoundingClientRect();
       const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
       const bv = bl.querySelector('video'); bv.currentTime = 0; bv.play().catch(() => {});
       bl.style.transition = 'none'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`; bl.classList.add('on');
-      requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .7s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${Math.hypot(fr.width, fr.height)}px at ${x}px ${y}px)`; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .7s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${reach(fr, x, y)}px at ${x}px ${y}px)`; }));
       S.T(350, () => S.bar('w'));
     });
     S.T(5700, () => {
@@ -605,7 +623,7 @@ const MATS = [['Oak plank', 22, 12, 4], ['Wool felt', 17, 9, 3], ['Terrazzo', 14
 const PROF = [['Architect', [0, 1, 2, 3, 4, 5, 6]], ['Interior architect', [7, 8, 9, 10, 11]], ['Designer', [12, 13, 14]], ['Contractor', [15]], ['Student', [16]]];
 const REGI = [['Brussels', [7, 0, 1, 2, 8, 3, 12, 9, 4]], ['Flanders', [5, 10, 13, 6, 16]], ['Wallonia', [11, 14]], ['International', [15]]];
 const LEAD = 7; // la persona que se convierte en contacto
-const rowY = i => 330 + i * 52;
+const rowY = i => (WIDE ? 230 + i * 64 : 330 + i * 52);
 add({
   theme: '', name: 'report',
   html: () => {
@@ -628,8 +646,8 @@ add({
         <div class="t rise" data-k="ini" style="left:24px;right:auto;width:110px;top:281px;text-align:center;font-size:38px;line-height:1">ÉM</div>
         <div class="t rise" data-k="nm" style="left:152px;top:264px;font-size:28px;line-height:1.1">Élise Martens</div>
         <div class="t rise" data-k="pr" style="left:152px;top:302px;font-size:16px;line-height:1.3">Interior architect<br>Hospitality, Brussels</div>
-        <div class="t row sm rise" style="top:396px"><span>Oak plank</span><span>Saved, borrowed</span></div>
-        <div class="t row sm rise" style="top:448px"><span>Terrazzo</span><span>Saved</span></div>
+        <div class="t row sm rise r0" style="top:396px"><span>Oak plank</span><span>Saved, borrowed</span></div>
+        <div class="t row sm rise r1" style="top:448px"><span>Terrazzo</span><span>Saved</span></div>
         <div class="t rise" data-k="ok" style="top:516px;font-size:18px;line-height:1.3">Shared with their consent.</div>
       </div>
       <div class="t" data-k="ex" style="top:640px;font-size:13px">Example data</div>
@@ -641,7 +659,7 @@ add({
     const K = k => S.q(`[data-k=${k}]`);
     const rows = (k, t0 = 0) => S.qa(`[data-k=${k}] .row`).forEach((r, i) => S.T(t0 + i * 130, () => r.classList.add('on')));
     // coloca cada círculo en la fila de su grupo
-    const place = g => g.forEach(([, l], i) => l.forEach((id, j) => Object.assign(K(`d${id}`).style, { left: `${178 + j * 21}px`, top: `${rowY(i) + 10}px` })));
+    const place = g => g.forEach(([, l], i) => l.forEach((id, j) => Object.assign(K(`d${id}`).style, { left: `${WIDE ? 930 + j * 30 : 178 + j * 21}px`, top: `${rowY(i) + (WIDE ? 15 : 10)}px` })));
     S.T(100, () => K('h1').classList.add('on'));
     rows('b1', 300);
     S.T(500, () => S.qa('[data-k=b1] i[data-n]').forEach(n => count(n, +n.dataset.n, 900)));
@@ -657,7 +675,7 @@ add({
     S.T(9300, () => { // una de ellas pasa a ser un contacto
       K('b2').classList.add('hide'); K('b3').classList.remove('hide');
       for (let i = 0; i < 17; i++) if (i !== LEAD) K(`d${i}`).classList.remove('on');
-      const d = K(`d${LEAD}`); d.classList.add('lead'); Object.assign(d.style, { left: '24px', top: '244px' });
+      const d = K(`d${LEAD}`); d.classList.add('lead'); Object.assign(d.style, WIDE ? { left: '700px', top: '130px' } : { left: '24px', top: '244px' });
       S.T(50, () => K('h3').classList.add('on'));
       ['ini', 'nm', 'pr'].forEach((k, i) => S.T(500 + i * 150, () => K(k).classList.add('on')));
       rows('b3', 800);
@@ -710,6 +728,34 @@ add({
   },
 });
 
+/* ---------- versión horizontal ---------- */
+// Posiciones en un lienzo de 1280 x 720: texto a la izquierda (80 a 600) e imagen a la derecha (640 a 1280)
+const L = (top, size, lh = 1.1) => `left:80px;right:auto;width:530px;top:${top}px;font-size:${size}px;line-height:${lh}`;
+const BIG = circ(960, 360, 460);
+const WIDE_POS = {
+  cover: { '[data-k=tx]': `${L(170, 92, 1.12)};text-align:left`, '.k1': 'position:absolute;left:650px;top:-40px;--wd:460px', '[data-k=cue]': 'left:80px;right:auto;top:410px;font-size:24px;text-align:left', '[data-k=lg]': 'left:80px;top:570px;width:500px' },
+  opening: { '[data-k=big]': 'left:80px;right:60px;top:115px;font-size:60px;line-height:2.05' },
+  partners: { '.frost': circ(960, 360, 340), '[data-k=s1]': 'display:none', '.c': BIG, '[data-k=s2]': L(170, 44, 1.14), '[data-k=s3]': L(370, 72, 1.05) },
+  community: { '[data-k=c]': BIG, '[data-k=n1]': L(200, 150, 1), '[data-k=u1]': L(390, 48), '[data-k=a2]': L(120, 44, 1.15), '[data-k=n2]': L(250, 190, 1), '[data-k=u2]': L(460, 48), '.f0': circ(840, 230, 220), '.f1': circ(1090, 230, 220), '.f2': circ(840, 490, 220), '.f3': circ(1090, 490, 220) },
+  loans: { '[data-k=txt]': L(130, 50, 1.45) },
+  events: { '[data-k=lab]': 'top:345px;font-size:22px', '[data-k=ph]': BIG, '[data-k=mo]': L(220, 76), '[data-k=nm]': L(330, 54, 1.12), '[data-k=ty]': `${L(480, 20)}`, '[data-k=fin]': 'left:80px;right:80px;top:300px;font-size:92px;text-align:center' },
+  spotlight: { '[data-k=lab]': 'top:345px;font-size:22px', '.c': BIG, '[data-k=n]': L(140, 200, 1), '[data-k=s]': L(370, 42, 1.15) },
+  inspire: { '[data-k=lab]': 'top:345px;font-size:22px', '[data-k=a]': L(260, 50, 1.3), '[data-k=b]': L(180, 50, 1.2), '[data-k=b] br': 'display:none', '.b0,.b1,.b2,.b3': 'position:absolute;--d:230px', '.b0': 'left:635px;top:-65px', '.b1': 'left:885px;top:-65px', '.b2': 'left:635px;top:185px', '.b3': 'left:885px;top:185px', '[data-k=cap]': 'font-size:26px;left:32px' },
+  aw: { '[data-k=v3]': 'left:830px;top:130px;width:260px;height:460px', '.c': BIG, '[data-k=s]': L(200, 46, 1.16) },
+  neb: { '[data-k=c1]': BIG, '[data-k=c2]': BIG, '[data-k=h]': L(315, 84), '[data-k=s]': L(190, 52, 1.16) },
+  otg: { '[data-k=f1]': `${L(260, 68)};color:#000;text-shadow:none`, '.c': circ(920, 320, 420), '.frost': circ(1090, 510, 260), '.frost .n': 'font-size:88px', '[data-k=s]': L(210, 52, 1.16) },
+  anniversary: { '.c': BIG, '[data-k=txt]': L(230, 70, 1.08) },
+  students: { '.c': BIG, '[data-k=n]': L(150, 200, 1), '[data-k=s]': L(380, 46, 1.16) },
+  dashintro: { '.c': BIG, '[data-k=a]': L(225, 72, 1.08), '[data-k=b]': L(210, 96, 1.06) },
+  sample: { '[data-k=a]': L(220, 68, 1.32), '[data-k=c]': BIG, '[data-k=s0]': L(215, 80), '[data-k=s1]': L(310, 80), '[data-k=s2]': L(405, 80), '[data-k=see]': L(235, 118, 1.04),
+    '.row': 'left:700px;right:80px;height:84px;font-size:44px', '[data-k=r0]': 'top:230px', '[data-k=r1]': 'top:314px', '[data-k=r2]': 'top:398px', '.heart': 'width:86px;height:86px' },
+  report: { '[data-k=h1],[data-k=h2],[data-k=h3]': L(255, 96, 1.06), '.row': 'left:700px;right:80px', '.row.sm': 'height:58px;font-size:26px', '[data-k=b2] .row.sm': 'font-size:22px', '.row.head': 'top:180px;height:44px;font-size:18px', '.row i': 'width:88px',
+    '[data-k=by]': 'left:700px;top:195px;font-size:16px', '.dt': 'width:26px;height:26px', '[data-k=ini]': 'left:700px;width:170px;top:188px;font-size:58px', '[data-k=nm]': 'left:900px;right:20px;top:165px;font-size:40px', '[data-k=pr]': 'left:900px;top:220px;font-size:24px',
+    '[data-k=b3] .r0': 'top:350px', '[data-k=b3] .r1': 'top:414px', '[data-k=ok]': 'left:700px;top:500px;font-size:26px', '[data-k=ex]': 'left:700px;top:640px;font-size:17px', '.c': BIG, '[data-k=fin]': L(215, 92, 1.06) },
+  thanks: { '.c': BIG, '[data-k=s]': L(235, 76, 1.08) },
+  close: { '[data-k=m1]': L(180, 116, 1.02), '[data-k=visit]': 'left:80px;right:auto;width:440px;height:76px;top:470px;font-size:28px', '[data-k=lg]': 'left:700px;top:250px;width:500px' },
+};
+
 /* ---------- motor ---------- */
 const frame = document.getElementById('frame');
 const track = document.getElementById('track');
@@ -719,9 +765,16 @@ let cur = 0, busy = false;
 
 function fit() {
   const r = frame.getBoundingClientRect();
-  frame.style.setProperty('--k', Math.min(r.width / 390, r.height / 720));
+  frame.style.setProperty('--k', Math.min(r.width / (WIDE ? 1280 : 390), r.height / 720));
 }
-addEventListener('resize', fit); fit();
+const setMode = () => { WIDE = wideMQ.matches; document.documentElement.classList.toggle('wide', WIDE); fit(); };
+setMode(); addEventListener('resize', fit);
+// al pasar de vertical a horizontal (o al revés) se vuelve a montar la pantalla actual
+wideMQ.addEventListener('change', () => {
+  setMode();
+  SCREENS.forEach((s, i) => { if (Math.abs(i - cur) > 1) unrender(i); else render(i); });
+  layout(0, false); enter(cur);
+});
 
 SCREENS.forEach((s, i) => {
   const el = document.createElement('section');
@@ -733,7 +786,8 @@ function render(i) {
   const s = SCREENS[i]; if (!s) return;
   stopCtx(s);
   s.el.className = `s ${s.theme}`; s.el.style.removeProperty('--open');
-  s.el.innerHTML = s.html(); s.fresh = true; s.barColor = s.theme === 'dark' ? 'w' : 'k';
+  s.el.innerHTML = s.html(); s.fresh = true;
+  if (WIDE) Object.entries(WIDE_POS[s.name] || {}).forEach(([sel, css]) => s.el.querySelectorAll(sel).forEach(x => { x.style.cssText += `;${css}`; })); s.barColor = s.theme === 'dark' ? 'w' : 'k';
   // las pantallas de al lado cargan sus vídeos antes de que llegues (en iPhone un vídeo parado no carga)
   s.el.querySelectorAll('video').forEach(vd => {
     const p = vd.play();
@@ -780,8 +834,8 @@ function ctx(s) {
       return true;
     },
     int(id) { if (id) c.ints.push(id); }, stop(f) { c.stops.push(f); },
-    bar(col) { s.barColor = col; if (SCREENS[cur] === s) paintBar(); },
-    dark(on) { s.el.classList.toggle('dark', on); c.bar(on ? 'w' : 'k'); },
+    bar(col, all) { if (WIDE && !all) return; s.barColor = col; if (SCREENS[cur] === s) paintBar(); },
+    dark(on) { s.el.classList.toggle('dark', on); c.bar(on ? 'w' : 'k', true); },
     go,
   };
   return c;
@@ -897,6 +951,8 @@ addEventListener('wheel', e => {
   wheelLock = now + 800; e.deltaY > 0 ? (SCREENS[cur].last ? 0 : next()) : prevS();
 }, { passive: true });
 addEventListener('keydown', e => {
+  // F: pantalla completa
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); return; }
   if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const s = SCREENS[cur]; if (s.tap && s.ctx && s.tap(s.ctx)) return; if (!(cur > 0 && s.ctx && s.ctx.finish()) && !s.last) next(); }
   if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); prevS(); }
 });
